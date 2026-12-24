@@ -1,12 +1,12 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "maintainers": [
-    "refmuse"
+    "YYU666"
   ],
   "name": "refmuse-mcp",
   "description": "Zero-dependency MCP server for RefMuse: search 12,360+ curated cinema & game stills, 371 PBR materials, 60fps animation breakdowns, and VFX/shader references, inspect metadata/code, and safely download permitted assets to disk without Base64 bloat.",
   "homepage": "https://refmuse.com/agents",
-  "repository": "https://github.com/YYU666/refmuse-agent-kit",
+  "repository": "https://github.com/RefMuse/refmuse-agent-kit",
   "license": "MIT",
   "categories": [
     "design",

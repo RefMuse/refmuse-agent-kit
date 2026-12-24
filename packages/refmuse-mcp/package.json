@@ -4,14 +4,14 @@
   "description": "Zero-dependency MCP server for RefMuse: search 12,360+ game art & cinema stills, 371 PBR materials, 60fps motion references, and VFX/shader assets, and download permitted files safely to disk with zero Base64 bloat.",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/YYU666/refmuse-agent-kit",
+  "homepage": "https://github.com/RefMuse/refmuse-agent-kit",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YYU666/refmuse-agent-kit.git",
+    "url": "https://github.com/RefMuse/refmuse-agent-kit.git",
     "directory": "packages/refmuse-mcp"
   },
   "bugs": {
-    "url": "https://github.com/YYU666/refmuse-agent-kit/issues"
+    "url": "https://github.com/RefMuse/refmuse-agent-kit/issues"
   },
   "keywords": [
     "mcp",

@@ -29,7 +29,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://refmuse.com/agents"
-Repository = "https://github.com/YYU666/refmuse-agent-kit"
+Repository = "https://github.com/RefMuse/refmuse-agent-kit"
 Documentation = "https://refmuse.com/llms.txt"
 
 [project.scripts]

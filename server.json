@@ -6,7 +6,7 @@
   "version": "0.1.0",
   "websiteUrl": "https://refmuse.com/agents",
   "repository": {
-    "url": "https://github.com/YYU666/refmuse-agent-kit",
+    "url": "https://github.com/RefMuse/refmuse-agent-kit",
     "source": "github",
     "subfolder": "packages/refmuse-mcp"
   },
