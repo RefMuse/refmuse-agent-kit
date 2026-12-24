@@ -1,0 +1,21 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+*.egg-info/
+.eggs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local test & download outputs
+.refmuse_refs/
+.tmp/
+*.log
+.DS_Store
+
+# Local secrets (never commit)
+.env
+.env.*

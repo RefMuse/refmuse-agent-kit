@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.refmuse/mcp",
+  "title": "RefMuse Game Art, PBR & VFX Reference MCP",
+  "description": "Search 12,360+ game/cinema stills, 371 PBR materials & VFX shaders via MCP - 0 deps, 0 Base64.",
+  "version": "0.1.0",
+  "websiteUrl": "https://refmuse.com/agents",
+  "repository": {
+    "url": "https://github.com/YYU666/refmuse-agent-kit",
+    "source": "github",
+    "subfolder": "packages/refmuse-mcp"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@refmuse/mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "REFMUSE_API_TOKEN",
+          "description": "Optional RefMuse API Bearer token for higher daily limits and Pro asset channels (see https://refmuse.com/pricing). Omit for free anonymous access.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

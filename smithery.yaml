@@ -1,0 +1,21 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required: []
+    properties:
+      refmuseApiToken:
+        type: string
+        title: RefMuse API Token (Optional)
+        description: Optional Bearer token from https://refmuse.com/pricing to unlock higher daily quotas and Pro high-resolution PBR maps / master assets. Leave blank for zero-key anonymous search and preview access.
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "@refmuse/mcp"],
+      env: config && config.refmuseApiToken
+        ? { REFMUSE_API_TOKEN: config.refmuseApiToken }
+        : {}
+    })
+  exampleConfig:
+    refmuseApiToken: ""

@@ -1,0 +1,54 @@
+{
+  "name": "@refmuse/mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency MCP server for RefMuse: search 12,360+ game art & cinema stills, 371 PBR materials, 60fps motion references, and VFX/shader assets, and download permitted files safely to disk with zero Base64 bloat.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/YYU666/refmuse-agent-kit",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YYU666/refmuse-agent-kit.git",
+    "directory": "packages/refmuse-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/YYU666/refmuse-agent-kit/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "refmuse",
+    "game-art",
+    "pbr-materials",
+    "vfx",
+    "shaders",
+    "ue5",
+    "unity",
+    "houdini",
+    "reference-library"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "refmuse-mcp": "./bin/refmuse-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/server.mjs",
+    "./client": "./src/client.mjs",
+    "./tools": "./src/tools.mjs",
+    "./security": "./src/security.mjs"
+  },
+  "files": [
+    "LICENSE",
+    "bin/",
+    "src/",
+    "README.md",
+    "smithery.yaml",
+    "glama.json",
+    "server.json"
+  ],
+  "scripts": {
+    "start": "node ./bin/refmuse-mcp.mjs",
+    "test": "node --test ./test/*.test.mjs"
+  }
+}
