@@ -72,16 +72,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_health = sub.add_parser("health", help="Check RefMuse public API health and latency")
     p_health.add_argument("--json", dest="as_json", action="store_true", help="Emit JSON output")
 
+    for kind in ("models", "animations", "demos", "prompts"):
+        catalog = sub.add_parser(kind, help=f"List public {kind} metadata")
+        catalog.add_argument("--q", default="")
+        catalog.add_argument("--limit", type=int, default=24)
+        catalog.add_argument("--offset", type=int, default=0)
+        catalog.add_argument("--json", dest="as_json", action="store_true")
+    spec = sub.add_parser("ai3d-spec", help="Read *.ai3d Markdown or JSON Schema")
+    spec.add_argument("--format", choices=("markdown", "schema"), default="markdown")
+    spec.add_argument("--json", dest="as_json", action="store_true", help="Include discovery metadata")
     return parser
 
 
 def main(argv: Sequence[str] | None = None, client: RefMuseClient | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     active_client = client or RefMuseClient()
 
     try:
-        if args.command == "search":
+        if args.command in ("models", "animations", "demos", "prompts"):
+            result = active_client.catalog(args.command, args.q, args.limit, args.offset)
+            rendered = to_json(result)
+        elif args.command == "ai3d-spec":
+            result = active_client.get_spec(args.format)
+            rendered = to_json(result) if args.as_json else (
+                result["markdown"] if args.format == "markdown" else to_json(result["schema"]))
+        elif args.command == "search":
             result = active_client.search(
                 q=args.query,
                 vertical=args.vertical,

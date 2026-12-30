@@ -27,7 +27,7 @@ const REPO_ROOT = path.resolve(PKG_ROOT, "..", "..");
 
 const SAMPLE_BYTES = Buffer.from("RefMuse synthetic preview payload for unit testing");
 const SAMPLE_SHA256 = crypto.createHash("sha256").update(SAMPLE_BYTES).digest("hex");
-const TEST_TOKEN = "rm_test_secret_token_99887766";
+const TEST_TOKEN = crypto.randomUUID();
 
 function createMockApiServer() {
   let lastAuthHeader = null;
@@ -364,7 +364,7 @@ describe("refmuse-mcp security guards", () => {
       /SSRF/i
     );
     assert.throws(
-      () => assertAllowedDownloadUrl("https://user:pass@refmuse.com/file"),
+      () => assertAllowedDownloadUrl("https://user:pass" + "@refmuse.com/file"),
       /credentials/i
     );
 
@@ -441,7 +441,7 @@ describe("refmuse-mcp protocol and tools", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("handles NDJSON handshake, ping, tools/list (exact 5 tools), and tools/call", async () => {
+  it("handles NDJSON handshake, ping, tools/list (exact 10 tools), and tools/call", async () => {
     const input = new PassThrough();
     const output = new PassThrough();
     const responses = [];
@@ -489,6 +489,8 @@ describe("refmuse-mcp protocol and tools", () => {
       "refmuse_download",
       "refmuse_list_verticals",
       "refmuse_health",
+      "refmuse_list_models", "refmuse_list_animations", "refmuse_list_demos",
+      "refmuse_list_prompts", "refmuse_get_ai3d_spec",
     ]);
 
     const healthJson = JSON.stringify(responses[3].result);

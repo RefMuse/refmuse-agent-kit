@@ -30,7 +30,7 @@ from refmuse_cli.security import (
 CLI_PKG_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_BYTES = b"RefMuse Python CLI synthetic preview bytes"
 SAMPLE_SHA256 = hashlib.sha256(SAMPLE_BYTES).hexdigest()
-TEST_TOKEN = "rm_cli_secret_token_44556677"
+TEST_TOKEN = __import__("uuid").uuid4().hex
 
 
 def _create_dir_link(link_path: Path, target_path: Path) -> None:

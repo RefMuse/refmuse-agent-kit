@@ -15,7 +15,7 @@ import {
   validateAssetId,
 } from "./security.mjs";
 
-export const PACKAGE_VERSION = "0.1.0";
+export const PACKAGE_VERSION = "0.2.0";
 
 export const VALID_VERTICALS = Object.freeze([
   "game_art",
@@ -49,7 +49,7 @@ export const VERTICAL_CATALOG = Object.freeze([
   {
     vertical: "vfx_ref",
     label: "VFX & Shader Reference",
-    description: "Physics VFX clips, 4x4 contact strips, apex frame timelines, plus UE5 Custom HLSL / Unity ShaderLab / Houdini VEX shader references where available.",
+    description: "Physics VFX clips, 4x4 contact strips, apex frame timelines, plus Custom HLSL / Unity ShaderLab / Houdini VEX shader references where available.",
     typical_license: "refmuse_owned (see asset LEGAL_NOTICE and render notes)",
   },
   {
@@ -71,7 +71,7 @@ export const PLAN_LIMITS = Object.freeze({
     curated_stills: "12,360+",
     pbr_materials: 371,
     animations: "60fps breakdowns & frame timelines",
-    vfx_shaders: "Runnable UE5 Custom HLSL in recorded renders + Unity ShaderLab & Houdini VEX companion source",
+    vfx_shaders: "Runnable Custom HLSL in recorded renders + Unity ShaderLab & Houdini VEX companion source",
     web_tools: [
       "https://refmuse.com/tools/seamless-checker",
       "https://refmuse.com/tools/color-palette",
@@ -144,18 +144,35 @@ function buildProRequiredResult(status, body, context = {}) {
     LEGAL_NOTICE: body?.LEGAL_NOTICE || undefined,
     usage_policy: body?.usage_policy || undefined,
     message:
-      "This asset variant or resolution requires a RefMuse Pro token (REFMUSE_API_TOKEN). See https://refmuse.com/pricing.",
+      "This asset variant or resolution requires an authorized token (REFMUSE_API_TOKEN). See https://refmuse.com/pricing.",
     ...context,
   };
+}
+
+const modelIds = new Set(JSON.parse(fs.readFileSync(new URL("./models.json", import.meta.url), "utf8")));
+
+function permittedModel(row) {
+  const source = row.id.startsWith("si_") ? "Smithsonian 3D" : "Poly Haven";
+  return modelIds.has(row.id) && row.license === "CC0-1.0" && row.commercial_safe !== false
+    && (row.source === undefined || row.source === source);
+}
+
+function visibleSearchItem(row) {
+  if (typeof row?.id !== "string") return false;
+  const model = [row.vertical, row.asset_type].some(v => /model/i.test(v))
+    || /^(ph_|B_|si_|tds_|A[0-9]+$)/i.test(row.id)
+    || [row.api_endpoint, row.fetch_url, row.preview_url].some(v => /[/](cc0-)?models[/?]|[/]models$/.test(v));
+  return !model || permittedModel(row);
 }
 
 function compactSearchItem(item) {
   return {
     id: item.id,
-    asset_type: item.asset_type,
+    asset_type: item.asset_type || item.vertical,
+    license: item.license,
     tier: item.tier,
     license_class: item.license_class,
-    work_title: item.work_title,
+    work_title: item.work_title || item.title,
     style: item.style || item.compact_style,
     spec: item.spec,
     tags_en: Array.isArray(item.tags_en) ? item.tags_en.slice(0, 6) : [],
@@ -270,7 +287,7 @@ export class RefMuseClient {
     return Buffer.concat(chunks, totalBytes).toString("utf8");
   }
 
-  async requestJson(endpointPath, { query = {}, allowAuth = true } = {}) {
+  async requestJson(endpointPath, { query = {}, allowAuth = true, accept = "application/json" } = {}) {
     const url = new URL(endpointPath, this.baseUrl);
     for (const [k, v] of Object.entries(query)) {
       if (v !== undefined && v !== null && v !== "") {
@@ -279,7 +296,7 @@ export class RefMuseClient {
     }
 
     const headers = {
-      Accept: "application/json",
+      Accept: accept,
       "User-Agent": `refmuse-mcp/${PACKAGE_VERSION}`,
     };
     if (allowAuth && this.apiToken) {
@@ -319,8 +336,72 @@ export class RefMuseClient {
       status: response.status,
       retryAfter: response.headers.get("retry-after") || undefined,
       json,
+      media: contentType.split(";")[0].trim().toLowerCase(),
+      document: accept === "text/markdown" ? text : undefined,
       text: redactSecrets(text.slice(0, 500), this.apiToken),
     };
+  }
+
+  async getSpec({ format = "markdown" } = {}) {
+    if (!["markdown", "schema"].includes(format)) throw new Error("Expected markdown or schema.");
+    const markdown = format === "markdown";
+    const path = markdown ? "/spec/ai3d" : "/spec/ai3d/v1.json";
+    const res = await this.requestJson(path, {
+      allowAuth: false, accept: markdown ? "text/markdown" : "application/schema+json",
+    });
+    const valid = markdown
+      ? res.media === "text/markdown" && res.document.trimStart().startsWith("# AI3D") && res.document.includes(".ai3d")
+      : ["application/schema+json", "application/json"].includes(res.media)
+        && res.json?.$id === "https://refmuse.com/spec/ai3d/v1.json"
+        && res.json.$schema === "https://json-schema.org/draft/2020-12/schema"
+        && Array.isArray(res.json.oneOf) && res.json.oneOf.length > 0;
+    if (!res.ok || !valid) throw new Error(`Invalid AI3D ${format} response (HTTP ${res.status}).`);
+    return { ok: true, format, url: this.baseUrl + path, repository: "https://github.com/RefMuse/ai3d",
+      pattern: "*.ai3d", [format]: markdown ? res.document : res.json };
+  }
+
+  async catalog(kind, { q = "", limit = 24, offset = 0 } = {}) {
+    if (!["models", "animations", "demos", "prompts"].includes(kind)) throw new Error("Invalid catalog.");
+    if (typeof q !== "string" || !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+        !Number.isSafeInteger(offset) || offset < 0) throw new Error("Expected q string, limit 1-100 and offset >= 0.");
+    const res = await this.requestJson("/api/v1/" + kind, {
+      allowAuth: false, query: kind === "models" ? { limit, offset, q } : {},
+    });
+    const data = res.json;
+    if (!res.ok || res.media !== "application/json" || data?.vertical !== kind ||
+        !Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items) ||
+        !data.items.every(row => typeof row?.id === "string")) {
+      throw new Error(`Invalid ${kind} response (HTTP ${res.status}).`);
+    }
+    let { items, total } = data;
+    if (kind === "models" && ("has_more" in data || "next_offset" in data)) {
+      if (typeof data.has_more !== "boolean" || items.length > limit ||
+          (data.has_more && (!Number.isSafeInteger(data.next_offset) || data.next_offset <= offset))) {
+        throw new Error("Invalid model pagination.");
+      }
+      if (!items.every(permittedModel)) throw new Error("Incompatible upstream model page: unverified record.");
+      return { ok: true, vertical: kind, items, total, limit, offset, pagination: "server",
+        has_more: data.has_more, next_offset: data.next_offset ?? null };
+    }
+    if (total !== items.length) throw new Error("Incomplete catalog without pagination.");
+    if (kind === "models") {
+      items = items.filter(permittedModel);
+      if (items.length !== modelIds.size || new Set(items.map(row => row.id)).size !== modelIds.size) {
+        throw new Error("Incompatible upstream model catalog: verified snapshot is incomplete or duplicated.");
+      }
+    }
+    if (kind === "prompts") {
+      const fields = ["id", "title", "category", "model", "access", "visibility"];
+      items = items.filter(row => row.access === "free" && row.locked === false && !row.frosted)
+        .map(row => Object.fromEntries(fields.filter(k => typeof row[k] === "string").map(k => [k, row[k]])));
+    }
+    if (q) items = items.filter(row => Object.values(row).flat().some(value =>
+      typeof value === "string" && value.toLowerCase().includes(q.toLowerCase())));
+    total = items.length;
+    const more = offset + limit < total;
+    return { ok: true, vertical: kind, total, limit, offset, pagination: "local",
+      has_more: more, next_offset: more ? offset + limit : null, items: items.slice(offset, offset + limit),
+      notice: kind === "prompts" ? "Free public metadata only. Locked content and prompt text are omitted." : undefined };
   }
 
   async search({
@@ -343,7 +424,7 @@ export class RefMuseClient {
     const res = await this.requestJson("/api/v1/agent/search", {
       query: {
         q: q || undefined,
-        vertical: vertical || undefined,
+        vertical: vertical || "all",
         limit: safeLimit,
         offset: safeOffset > 0 ? safeOffset : undefined,
         style: style || undefined,
@@ -372,7 +453,8 @@ export class RefMuseClient {
       throw new Error(`RefMuse search failed (HTTP ${res.status}): ${res.json?.error || res.text}`);
     }
 
-    const items = Array.isArray(res.json.results) ? res.json.results.slice(0, safeLimit).map(compactSearchItem) : [];
+    if (res.media !== "application/json" || !Array.isArray(res.json.results)) throw new Error("Invalid search response.");
+    const items = res.json.results.filter(visibleSearchItem).slice(0, safeLimit).map(compactSearchItem);
     return {
       ok: true,
       query: res.json.query ?? q,

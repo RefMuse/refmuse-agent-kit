@@ -1,6 +1,13 @@
 import { VALID_VERTICALS } from "./client.mjs";
 import { redactSecrets } from "./security.mjs";
 
+const catalogs = {
+  models: "Search 3D models with license metadata and pagination.",
+  animations: "Browse animations and six-engine export links.",
+  demos: "Browse playable game demos.",
+  prompts: "Free public metadata only. Locked content and prompt text are omitted.",
+};
+
 export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "refmuse_search",
@@ -60,7 +67,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
     name: "refmuse_get_detail",
     title: "Inspect RefMuse Asset Detail",
     description:
-      "Fetch full metadata for a RefMuse asset ID including palette, tags, license & usage_policy, PBR specs, motion/VFX timelines, and runnable UE5 HLSL / Unity ShaderLab / Houdini VEX / prompt source when available. Returns structured pro_required guidance on Pro-locked items.",
+      "Fetch full metadata for a RefMuse asset ID including palette, tags, license & usage_policy, PBR specs, motion/VFX timelines, and runnable HLSL / Unity ShaderLab / Houdini VEX / prompt source when available. Returns structured pro_required guidance on Pro-locked items.",
     inputSchema: {
       type: "object",
       required: ["id"],
@@ -163,6 +170,22 @@ export const TOOL_DEFINITIONS = Object.freeze([
       openWorldHint: true,
     },
   },
+  ...Object.entries(catalogs).map(([kind, description]) => ({
+    name: "refmuse_list_" + kind, description,
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", additionalProperties: false, properties: {
+      q: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 100, default: 24 },
+      offset: { type: "integer", minimum: 0, default: 0 },
+    } },
+  })),
+  {
+    name: "refmuse_get_ai3d_spec",
+    description: "Read the *.ai3d Markdown specification or JSON Schema. https://github.com/RefMuse/ai3d",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", additionalProperties: false, properties: {
+      format: { type: "string", enum: ["markdown", "schema"], default: "markdown" },
+    } },
+  },
 ]);
 
 export async function callTool(client, name, args = {}) {
@@ -184,6 +207,15 @@ export async function callTool(client, name, args = {}) {
         break;
       case "refmuse_health":
         result = await client.health();
+        break;
+      case "refmuse_get_ai3d_spec":
+        result = await client.getSpec(safeArgs);
+        break;
+      case "refmuse_list_models":
+      case "refmuse_list_animations":
+      case "refmuse_list_demos":
+      case "refmuse_list_prompts":
+        result = await client.catalog(name.slice("refmuse_list_".length), safeArgs);
         break;
       default:
         return {

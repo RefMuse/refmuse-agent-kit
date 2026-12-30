@@ -21,24 +21,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".pytest_cache", "dist", "build", ".venv"}
-TEXT_EXTS = {
-    ".md",
-    ".mjs",
-    ".js",
-    ".json",
-    ".py",
-    ".toml",
-    ".yaml",
-    ".yml",
-    ".txt",
-    "",
-}
-
 # Generic clean-room leak rules (intentionally avoid embedding any private project literals).
 LEAK_PATTERNS: list[tuple[str, re.Pattern[str], bool]] = [
+    ("restricted", re.compile(r"y[y]u6{3}|refmuse[ _-]+pr[o]\b|ue[ ]?5[ _-]*plug[in]+|\bf[a]b\b|qu[i]xel", re.I), False),
+    ("personal_contact", re.compile(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|github[.]com/(?!RefMuse/(?:ai3d|refmuse-agent-kit)\b)", re.I), False),
+    ("credential", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|github_pat_\w{20,}|npm_\w{20,}|Bearer[ ]+[\w.-]{16,}", re.I), False),
     ("windows_abs_path", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>|]+"), False),
-    ("unix_user_home_path", re.compile(r"(?:/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/)"), False),
+    ("unix_user_home_path", re.compile(r"(?:/[Uu]sers/[A-Za-z0-9._-]+/|/[h]ome/[A-Za-z0-9._-]+/)"), False),
     ("sqlite_or_db_file", re.compile(r"\b[A-Za-z0-9_-]+\.(?:sqlite3?|db)\b", re.IGNORECASE), False),
     ("cloud_bucket_endpoint", re.compile(r"(?:cloudflarestorage\.com|\.r2\.dev|s3\.[a-z0-9-]+\.amazonaws\.com)", re.IGNORECASE), False),
     ("private_rfc1918_ip", re.compile(r"\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b"), False),
@@ -59,19 +48,17 @@ def is_test_or_audit_file(rel_posix: str) -> bool:
 def iter_repo_files(root: Path) -> list[Path]:
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        dirnames.sort()
         for name in sorted(filenames):
             files.append(Path(dirpath) / name)
     return files
 
 
 def audit_file_leaks(path: Path, rel_posix: str) -> list[dict[str, object]]:
-    if path.suffix.lower() not in TEXT_EXTS:
-        return []
     try:
-        content = path.read_text(encoding="utf-8")
+        content = rel_posix + "\n" + path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        return []
+        return [{"file": rel_posix, "rule": "non_text"}]
 
     findings: list[dict[str, object]] = []
     skip_loopback = is_test_or_audit_file(rel_posix)
@@ -79,8 +66,6 @@ def audit_file_leaks(path: Path, rel_posix: str) -> list[dict[str, object]]:
     for lineno, line in enumerate(content.splitlines(), start=1):
         for rule_name, pattern, test_exempt in LEAK_PATTERNS:
             if test_exempt and skip_loopback:
-                continue
-            if rel_posix == "scripts/audit_clean_room.py":
                 continue
             match = pattern.search(line)
             if match:
@@ -90,7 +75,6 @@ def audit_file_leaks(path: Path, rel_posix: str) -> list[dict[str, object]]:
                         "rule": rule_name,
                         "file": rel_posix,
                         "line": lineno,
-                        "snippet": match.group(0)[:80],
                     }
                 )
     return findings

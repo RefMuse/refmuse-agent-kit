@@ -11,6 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
+from importlib.resources import files
 
 from .security import (
     DEFAULT_BASE_URL,
@@ -27,7 +28,7 @@ from .security import (
     validate_asset_id,
 )
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 VALID_VERTICALS = (
     "game_art",
@@ -61,7 +62,7 @@ VERTICAL_CATALOG = (
     {
         "vertical": "vfx_ref",
         "label": "VFX & Shader Reference",
-        "description": "Physics VFX clips, 4x4 contact strips, apex timelines, plus UE5 Custom HLSL / Unity ShaderLab / Houdini VEX references where available.",
+        "description": "Physics VFX clips, 4x4 contact strips, apex timelines, plus Custom HLSL / Unity ShaderLab / Houdini VEX references where available.",
         "typical_license": "refmuse_owned (see asset LEGAL_NOTICE and render notes)",
     },
     {
@@ -83,7 +84,7 @@ PLAN_LIMITS = {
         "curated_stills": "12,360+",
         "pbr_materials": 371,
         "animations": "60fps breakdowns & frame timelines",
-        "vfx_shaders": "Runnable UE5 Custom HLSL in recorded renders + Unity ShaderLab & Houdini VEX companion source",
+        "vfx_shaders": "Runnable Custom HLSL in recorded renders + Unity ShaderLab & Houdini VEX companion source",
         "web_tools": [
             "https://refmuse.com/tools/seamless-checker",
             "https://refmuse.com/tools/color-palette",
@@ -156,7 +157,7 @@ def _build_pro_required(status: int, body: dict[str, Any] | None, **extra: Any) 
         "upgrade_hint": b.get("upgrade_hint")
         or "Pro ($6.90/mo) unlocks higher resolution files, multi-channel PBR maps, and higher daily API limits.",
         "pricing_url": PRICING_URL,
-        "message": "This asset variant or resolution requires a RefMuse Pro token (REFMUSE_API_TOKEN). See https://refmuse.com/pricing.",
+        "message": "This asset variant or resolution requires an authorized token (REFMUSE_API_TOKEN). See https://refmuse.com/pricing.",
     }
     if b.get("LEGAL_NOTICE"):
         payload["LEGAL_NOTICE"] = b["LEGAL_NOTICE"]
@@ -201,16 +202,37 @@ def _compact_timeline(timeline: Any) -> dict[str, Any] | None:
     }
 
 
+# Check the full legacy catalog before applying any query or offset.
+_MODEL_IDS = frozenset(json.loads(files(__package__).joinpath("models.json").read_text(encoding="utf-8")))
+
+
+def _permitted_model(row: dict[str, Any]) -> bool:
+    source = "Smithsonian 3D" if row["id"].startswith("si_") else "Poly Haven"
+    return (row["id"] in _MODEL_IDS and row.get("license") == "CC0-1.0"
+            and row.get("commercial_safe") is not False and row.get("source", source) == source)
+
+
+def _visible_search_item(row: Any) -> bool:
+    if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+        return False
+    model = (any("model" in str(row.get(k)).lower() for k in ("vertical", "asset_type"))
+             or re.match(r"^(ph_|B_|si_|tds_|A[0-9]+$)", row["id"], re.I)
+             or any(re.search(r"/(cc0-)?models(?:[/?]|$)", str(row.get(k)))
+                    for k in ("api_endpoint", "fetch_url", "preview_url")))
+    return not model or _permitted_model(row)
+
+
 def _compact_search_item(item: dict[str, Any]) -> dict[str, Any]:
     tags_en = item.get("tags_en")
     tags_zh = item.get("tags_zh")
     colors = item.get("dominant_colors")
     return {
         "id": item.get("id"),
-        "asset_type": item.get("asset_type"),
+        "asset_type": item.get("asset_type") or item.get("vertical"),
+        "license": item.get("license"),
         "tier": item.get("tier"),
         "license_class": item.get("license_class"),
-        "work_title": item.get("work_title"),
+        "work_title": item.get("work_title") or item.get("title"),
         "style": item.get("style") or item.get("compact_style"),
         "spec": item.get("spec"),
         "tags_en": tags_en[:6] if isinstance(tags_en, list) else [],
@@ -273,12 +295,13 @@ class RefMuseClient:
         endpoint_path: str,
         query: dict[str, Any] | None = None,
         allow_auth: bool = True,
+        accept: str = "application/json",
     ) -> dict[str, Any]:
         params = {k: str(v) for k, v in (query or {}).items() if v is not None and v != ""}
         qs = urllib.parse.urlencode(params)
         url = f"{self.base_url}{endpoint_path}" + (f"?{qs}" if qs else "")
         headers = {
-            "Accept": "application/json",
+            "Accept": accept,
             "User-Agent": f"refmuse-cli/{VERSION}",
         }
         if allow_auth and self.api_token:
@@ -289,10 +312,12 @@ class RefMuseClient:
                 )
             headers["Authorization"] = f"Bearer {self.api_token}"
 
+        media = ""
         req = urllib.request.Request(url, headers=headers, method="GET")
         try:
             with self._opener.open(req, timeout=self.timeout_sec) as resp:
                 status = resp.status
+                media = resp.headers.get("Content-Type", "").split(";")[0].strip().lower()
                 raw_bytes = self._read_bounded_bytes(resp, resp.headers.get("Content-Length"))
                 raw_text = raw_bytes.decode("utf-8", errors="replace")
                 retry_after = resp.headers.get("Retry-After")
@@ -317,8 +342,77 @@ class RefMuseClient:
             "status": status,
             "retry_after": retry_after,
             "json": parsed,
+            "media": media,
+            "document": raw_text if accept == "text/markdown" else None,
             "text": redact_secrets(raw_text[:500], self.api_token),
         }
+
+    def get_spec(self, format: str = "markdown") -> dict[str, Any]:
+        if format not in ("markdown", "schema"):
+            raise ValueError("Expected markdown or schema.")
+        markdown = format == "markdown"
+        path = "/spec/ai3d" if markdown else "/spec/ai3d/v1.json"
+        res = self._request_json(path, allow_auth=False,
+                                 accept="text/markdown" if markdown else "application/schema+json")
+        doc = res["document"] if markdown else res["json"]
+        if markdown:
+            valid = res["media"] == "text/markdown" and doc.lstrip().startswith("# AI3D") and ".ai3d" in doc
+        else:
+            valid = (res["media"] in ("application/schema+json", "application/json")
+                     and isinstance(doc, dict) and doc.get("$id") == "https://refmuse.com/spec/ai3d/v1.json"
+                     and doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema"
+                     and isinstance(doc.get("oneOf"), list) and doc["oneOf"])
+        if not res["ok"] or not valid:
+            raise ValueError(f"Invalid AI3D {format} response (HTTP {res['status']}).")
+        return {"ok": True, "format": format, "url": self.base_url + path, "pattern": "*.ai3d",
+                "repository": "https://github.com/RefMuse/ai3d", format: doc}
+
+    def catalog(self, kind: str, q: str = "", limit: int = 24, offset: int = 0) -> dict[str, Any]:
+        if kind not in ("models", "animations", "demos", "prompts"):
+            raise ValueError("Invalid catalog.")
+        if (not isinstance(q, str) or type(limit) is not int or not 1 <= limit <= 100
+                or type(offset) is not int or offset < 0):
+            raise ValueError("Expected q string, limit 1-100 and offset >= 0.")
+        query = {"limit": limit, "offset": offset, "q": q} if kind == "models" else {}
+        res = self._request_json("/api/v1/" + kind, query=query, allow_auth=False)
+        data = res["json"]
+        if (not res["ok"] or res["media"] != "application/json" or not isinstance(data, dict)
+                or data.get("vertical") != kind or type(data.get("total")) is not int or data["total"] < 0
+                or not isinstance(data.get("items"), list)
+                or not all(isinstance(row, dict) and isinstance(row.get("id"), str) for row in data["items"])):
+            raise ValueError(f"Invalid {kind} response (HTTP {res['status']}).")
+        rows = data["items"]
+        if kind == "models" and ("has_more" in data or "next_offset" in data):
+            nxt = data.get("next_offset")
+            if (type(data.get("has_more")) is not bool or len(rows) > limit
+                    or (data["has_more"] and (type(nxt) is not int or nxt <= offset))):
+                raise ValueError("Invalid model pagination.")
+            if not all(map(_permitted_model, rows)):
+                raise ValueError("Incompatible upstream model page: unverified record.")
+            return {"ok": True, "vertical": kind, "items": rows, "total": data["total"],
+                    "limit": limit, "offset": offset, "pagination": "server",
+                    "has_more": data["has_more"], "next_offset": nxt}
+        if len(rows) != data["total"]:
+            raise ValueError("Incomplete catalog without pagination.")
+        if kind == "models":
+            rows = list(filter(_permitted_model, rows))
+            if len(rows) != len(_MODEL_IDS) or {row["id"] for row in rows} != _MODEL_IDS:
+                raise ValueError("Incompatible upstream model catalog: verified snapshot is incomplete or duplicated.")
+        extra = {}
+        if kind == "prompts":
+            fields = ("id", "title", "category", "model", "access", "visibility")
+            rows = [{k: row[k] for k in fields if isinstance(row.get(k), str)}
+                    for row in rows if row.get("access") == "free" and row.get("locked") is False
+                    and not row.get("frosted")]
+            extra["notice"] = "Free public metadata only. Locked content and prompt text are omitted."
+        if q:
+            rows = [row for row in rows if any(
+                isinstance(value, str) and q.lower() in value.lower()
+                for field in row.values() for value in (field if isinstance(field, list) else [field]))]
+        more = offset + limit < len(rows)
+        return {"ok": True, "vertical": kind, "total": len(rows), "limit": limit, "offset": offset,
+                "pagination": "local", "has_more": more, "next_offset": offset + limit if more else None,
+                "items": rows[offset:offset + limit], **extra}
 
     def search(
         self,
@@ -339,7 +433,7 @@ class RefMuseClient:
             "/api/v1/agent/search",
             query={
                 "q": q or None,
-                "vertical": vertical or None,
+                "vertical": vertical or "all",
                 "limit": safe_limit,
                 "offset": safe_offset if safe_offset > 0 else None,
                 "style": style or None,
@@ -364,7 +458,9 @@ class RefMuseClient:
             raise RuntimeError(f"RefMuse search failed (HTTP {res['status']}): {err_msg}")
 
         data = res["json"]
-        raw_results = data.get("results") or []
+        if res["media"] != "application/json" or not isinstance(data.get("results"), list):
+            raise ValueError("Invalid search response.")
+        raw_results = list(filter(_visible_search_item, data["results"]))
         items = [_compact_search_item(r) for r in raw_results[:safe_limit] if isinstance(r, dict)]
         return {
             "ok": True,
