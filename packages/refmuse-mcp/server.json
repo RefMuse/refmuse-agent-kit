@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.refmuse/mcp",
   "title": "RefMuse Game Art, 2K PBR Materials & CC0 3D Models MCP",
-  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly (https://refmuse.com/mcp)",
+  "description": "Zero-Auth MCP & CLI for Game Art, 2K 5-Channel PBR Materials, CC0 3D Models & UE5/Blender Scenes",
   "version": "0.3.0",
   "websiteUrl": "https://refmuse.com/mcp",
   "repository": {
