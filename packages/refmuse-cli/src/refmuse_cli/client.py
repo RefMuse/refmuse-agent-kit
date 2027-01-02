@@ -28,7 +28,7 @@ from .security import (
     validate_asset_id,
 )
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 VALID_VERTICALS = (
     "game_art",

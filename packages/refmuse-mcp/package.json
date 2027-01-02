@@ -1,7 +1,7 @@
 {
   "name": "@refmuse/mcp",
-  "version": "0.2.0",
-  "description": "RefMuse MCP for game art, 3D models, PBR, VFX, animation exports, demos, prompts and AI3D.",
+  "version": "0.3.0",
+  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly (https://refmuse.com/mcp)",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/RefMuse/refmuse-agent-kit",

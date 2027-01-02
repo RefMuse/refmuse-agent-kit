@@ -1,4 +1,8 @@
 # Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+remote:
+  type: streamable-http
+  url: https://refmuse.com/mcp
+  authRequired: false
 startCommand:
   type: stdio
   configSchema:
@@ -8,7 +12,7 @@ startCommand:
       refmuseApiToken:
         type: string
         title: RefMuse API Token (Optional)
-        description: Optional for permitted asset access. Public discovery needs no key.
+        description: Optional Bearer token for extended throughput. Public game-dev search, 120 CC0 3D models, 138 2K 5-channel PBR materials, and 6 genre kits require zero API key.
   commandFunction: |-
     (config) => ({
       command: "npx",

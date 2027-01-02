@@ -1,27 +1,33 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.refmuse/mcp",
-  "title": "RefMuse Game Assets & AI3D",
-  "description": "RefMuse MCP for game art, 3D models, PBR, VFX, animation exports, demos, prompts and AI3D.",
-  "version": "0.2.0",
-  "websiteUrl": "https://refmuse.com/agents",
+  "title": "RefMuse Game Art, 2K PBR Materials & CC0 3D Models MCP",
+  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly (https://refmuse.com/mcp)",
+  "version": "0.3.0",
+  "websiteUrl": "https://refmuse.com/mcp",
   "repository": {
     "url": "https://github.com/RefMuse/refmuse-agent-kit",
     "source": "github",
     "subfolder": "packages/refmuse-mcp"
   },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://refmuse.com/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@refmuse/mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "REFMUSE_API_TOKEN",
-          "description": "Optional for permitted asset access. Public discovery needs no key.",
+          "description": "Optional for higher throughput. Public asset search, 120 CC0 3D models, 138 2K PBR materials, and 6 genre kits require no API key.",
           "isRequired": false,
           "isSecret": true
         }

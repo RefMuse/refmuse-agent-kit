@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Generic clean-room leak rules (intentionally avoid embedding any private project literals).
 LEAK_PATTERNS: list[tuple[str, re.Pattern[str], bool]] = [
     ("restricted", re.compile(r"y[y]u6{3}|refmuse[ _-]+pr[o]\b|ue[ ]?5[ _-]*plug[in]+|\bf[a]b\b|qu[i]xel", re.I), False),
-    ("personal_contact", re.compile(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|github[.]com/(?!RefMuse/(?:ai3d|refmuse-agent-kit)\b)", re.I), False),
+    ("personal_contact", re.compile(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|github[.]com/(?!RefMuse/(?:ai3d|ai2d|aimap|refmuse-agent-kit)\b)", re.I), False),
     ("credential", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|github_pat_\w{20,}|npm_\w{20,}|Bearer[ ]+[\w.-]{16,}", re.I), False),
     ("windows_abs_path", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>|]+"), False),
     ("unix_user_home_path", re.compile(r"(?:/[Uu]sers/[A-Za-z0-9._-]+/|/[h]ome/[A-Za-z0-9._-]+/)"), False),
@@ -48,7 +48,7 @@ def is_test_or_audit_file(rel_posix: str) -> bool:
 def iter_repo_files(root: Path) -> list[Path]:
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames.sort()
+        dirnames[:] = sorted(d for d in dirnames if d not in {".git", "__pycache__", "node_modules"})
         for name in sorted(filenames):
             files.append(Path(dirpath) / name)
     return files
