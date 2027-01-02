@@ -28,7 +28,9 @@ from .security import (
     validate_asset_id,
 )
 
-VERSION = "0.3.0"
+from .sceneir_blueprint import SceneIrGuardError, build_sceneir_blueprint
+
+VERSION = "0.4.0"
 
 VALID_VERTICALS = (
     "game_art",
@@ -736,3 +738,6 @@ class RefMuseClient:
             "docs_url": DOCS_URL,
             "pricing_url": PRICING_URL,
         }
+
+    def build_sceneir_blueprint(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        return build_sceneir_blueprint(options)

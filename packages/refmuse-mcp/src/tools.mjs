@@ -1,5 +1,6 @@
 import { VALID_VERTICALS } from "./client.mjs";
 import { redactSecrets } from "./security.mjs";
+import { buildSceneIrBlueprint, SceneIrGuardError } from "./sceneir_blueprint.mjs";
 
 const catalogs = {
   models: "Search 3D models with license metadata and pagination.",
@@ -186,6 +187,104 @@ export const TOOL_DEFINITIONS = Object.freeze([
       format: { type: "string", enum: ["markdown", "schema"], default: "markdown" },
     } },
   },
+  {
+    name: "build_sceneir_blueprint",
+    title: "Build & Validate 16/16-Guardrail SceneIR Blueprint",
+    description:
+      "Build and validate a 16/16 physical level-art guardrail-compliant SceneIR JSON blueprint with 34-byte ENV1 weather presets (morning, afternoon, rain, dusk), metric Z-up instances, SHOT camera, https://refmuse.com/api/v1/sceneir/public-assets/ bindings (or --offline CC0 fixtures), engine_contract, asset_licenses, and pinned github:RefMuse/aimap#v0.2.0-preview.1 pack-scene & compile (--target ue58|usd-blender|usd|both) CLI commands.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: true,
+      properties: {
+        genre: {
+          type: "string",
+          description: "Scene genre preset or custom genre (e.g. courtyard, souls, sekiro, xianxia, dungeon, scifi).",
+        },
+        kit_slug: {
+          type: "string",
+          description: "RefMuse Game-Dev Arsenal Kit slug (e.g. eastern-ancient-architecture, dark-fantasy-stone-cliffs, weathered-paving-and-terraces).",
+        },
+        model_slugs: {
+          type: "array",
+          items: { type: "string" },
+          description: "Clean-120 CC0 3D model slugs dynamically bound into models and instances.",
+        },
+        material_slugs: {
+          type: "array",
+          items: { type: "string" },
+          description: "5-channel PBR .ai2d material slugs dynamically bound into materials and models.",
+        },
+        weather: {
+          oneOf: [
+            { type: "string", enum: ["morning", "afternoon", "rain", "dusk"] },
+            { type: "array", items: { type: "string", enum: ["morning", "afternoon", "rain", "dusk"] } },
+          ],
+          description: "Physical ENV1 weather preset (morning, afternoon, rain, dusk).",
+        },
+        target_engine: {
+          type: "string",
+          enum: ["ue58", "usd-blender", "usd", "both"],
+          default: "both",
+          description: "Target compiler backend: ue58, usd-blender, usd, or both.",
+        },
+        offline: {
+          type: "boolean",
+          default: false,
+          description: "Emit verified local relative CC0 fixtures instead of https://refmuse.com/api/v1/sceneir/public-assets/ URLs.",
+        },
+        name: {
+          type: "string",
+          description: "Optional explicit scene identifier matching /^[A-Za-z][A-Za-z0-9_]{0,52}$/.",
+        },
+        root: {
+          type: "string",
+          description: "Optional relative asset root directory.",
+        },
+        materials: {
+          type: "object",
+          description: "Optional explicit map of lowercase material IDs to .ai2d paths/URLs or PNG map dicts.",
+        },
+        models: {
+          type: "object",
+          description: "Optional explicit map of lowercase model IDs to model bindings.",
+        },
+        instances: {
+          type: "array",
+          description: "Optional explicit metric Z-up placements: [modelId, [x,y,z], [rx,ry,rz], [sx,sy,sz]].",
+        },
+        ENV1: {
+          type: "array",
+          description: "Optional explicit ENV1 preset objects ({preset, solar_time_h, sun_azimuth_deg, cloud_coverage, fog_density, wetness, wind_mps}).",
+        },
+        SHOT: {
+          type: "array",
+          description: "Optional explicit camera shots: [[eyeX,eyeY,eyeZ], [targetX,targetY,targetZ], focal_mm, optional_ev100].",
+        },
+        lights: {
+          type: "array",
+          description: "Optional light list validated against max 1 primary sun <= 120000 lx and zero unoccluded outdoor fill lights.",
+        },
+        material_checks: {
+          type: "array",
+          description: "Optional [{basecolor:[r,g,b], metallic}] checks enforcing non-metal linear albedo in [0.02, 0.85].",
+        },
+        out_dir: {
+          type: "string",
+          description: "Optional safe local directory to write <name>.ir.json directly to disk.",
+        },
+        filename: {
+          type: "string",
+          description: "Optional output filename inside out_dir (default: <name>.ir.json).",
+        },
+      },
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
 ]);
 
 export async function callTool(client, name, args = {}) {
@@ -210,6 +309,9 @@ export async function callTool(client, name, args = {}) {
         break;
       case "refmuse_get_ai3d_spec":
         result = await client.getSpec(safeArgs);
+        break;
+      case "build_sceneir_blueprint":
+        result = buildSceneIrBlueprint(safeArgs);
         break;
       case "refmuse_list_models":
       case "refmuse_list_animations":
@@ -240,6 +342,14 @@ export async function callTool(client, name, args = {}) {
       structuredContent: result,
     };
   } catch (err) {
+    if (err instanceof SceneIrGuardError) {
+      const guardPayload = { ok: false, error: err.code, code: err.code, fix: err.fix };
+      return {
+        isError: true,
+        content: [{ type: "text", text: JSON.stringify(guardPayload) }],
+        structuredContent: guardPayload,
+      };
+    }
     const safeMsg = redactSecrets(err?.message || String(err), client.apiToken);
     const errorPayload = { ok: false, error: safeMsg };
     return {

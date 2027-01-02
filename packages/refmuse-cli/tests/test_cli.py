@@ -404,6 +404,77 @@ class CliIntegrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolve_safe_target_file(tmp, "../escape.png")
 
+    def test_build_sceneir_blueprint_cli_and_guardrails(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="refmuse-cli-sceneir-") as tmp:
+            code, stdout, _ = self._run_cli(
+                [
+                    "build-sceneir-blueprint",
+                    "--name",
+                    "Courtyard_CLI",
+                    "--weather",
+                    "afternoon,rain,morning,dusk",
+                    "--out-dir",
+                    tmp,
+                    "--json",
+                ]
+            )
+            self.assertEqual(code, 0)
+            res = json.loads(stdout)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["guardrails"]["passed"], 16)
+            self.assertEqual(len(res["env1_blocks"]), 4)
+            self.assertTrue(Path(res["saved_path"]).is_file())
+            self.assertEqual(len(res["cli_commands"]), 2)
+            self.assertIn("github:RefMuse/aimap#v0.2.0-preview.1", res["cli_commands"][0])
+
+            code_dyn, stdout_dyn, _ = self._run_cli(
+                [
+                    "build-sceneir-blueprint",
+                    "--genre",
+                    "souls",
+                    "--kit-slug",
+                    "dark-fantasy-stone-cliffs",
+                    "--model-slugs",
+                    "ph_namaqualand_cliff_01,ph_boulder_01",
+                    "--material-slugs",
+                    "wet_layered_dark_slate_cliff,dry_stacked_mountain_granite_ashlar",
+                    "--weather",
+                    "rain",
+                    "--target-engine",
+                    "ue58",
+                    "--json",
+                ]
+            )
+            self.assertEqual(code_dyn, 0)
+            dyn = json.loads(stdout_dyn)
+            self.assertEqual(dyn["genre"], "souls")
+            self.assertEqual(dyn["target_engine"], "ue58")
+            self.assertIn("--target ue58", dyn["cli_commands"][1])
+            self.assertIn("--weather rain", dyn["cli_commands"][1])
+            self.assertEqual(dyn["asset_licenses"]["summary_license"], "MIXED")
+            self.assertIn(
+                "https://refmuse.com/api/v1/sceneir/public-assets/materials/wet_layered_dark_slate_cliff.ai2d",
+                json.dumps(dyn["scene_ir_json"]),
+            )
+
+            code_off, stdout_off, _ = self._run_cli(
+                ["build-sceneir-blueprint", "--offline", "--weather", "dusk", "--target-engine", "usd", "--json"]
+            )
+            self.assertEqual(code_off, 0)
+            off = json.loads(stdout_off)
+            self.assertTrue(off["offline"])
+            self.assertEqual(off["asset_licenses"]["summary_license"], "CC0-1.0")
+            self.assertIn("--target usd", off["cli_commands"][1])
+
+            bad_spec = Path(tmp) / "bad.json"
+            bad_spec.write_text(json.dumps({"lights": [{"type": "sun"}, {"type": "directional"}]}), encoding="utf-8")
+            bad_code, bad_out, _ = self._run_cli(
+                ["build_sceneir_blueprint", "--spec-file", str(bad_spec), "--json"]
+            )
+            self.assertEqual(bad_code, 2)
+            bad_res = json.loads(bad_out)
+            self.assertEqual(bad_res["code"], "ERR_ART_GUARD_DUPLICATE_DIRECTIONAL_SUN")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -85,13 +85,26 @@ def run(command, stdin=None):
     return proc.stdout
 
 
-def call(client, name, **args):
+def call(client, cmd_name, **args):
     if client == "cli":
-        cmd = [sys.executable, "-m", "refmuse_cli", name, "--json"]
+        cmd = [sys.executable, "-m", "refmuse_cli", cmd_name, "--json"]
         for key, value in args.items():
-            cmd.extend(["--" + key, str(value)] if name != "search" or key != "q" else [value])
+            flag = "--" + key.replace("_", "-")
+            if cmd_name == "search" and key == "q":
+                cmd.append(str(value))
+            elif isinstance(value, bool):
+                if value:
+                    cmd.append(flag)
+            elif isinstance(value, list):
+                cmd.extend([flag, ",".join(str(x) for x in value)])
+            else:
+                cmd.extend([flag, str(value)])
         return json.loads(run(cmd))
-    tool = {"search": "refmuse_search", "ai3d-spec": "refmuse_get_ai3d_spec"}.get(name, "refmuse_list_" + name)
+    tool = {
+        "search": "refmuse_search",
+        "ai3d-spec": "refmuse_get_ai3d_spec",
+        "build-sceneir-blueprint": "build_sceneir_blueprint",
+    }.get(cmd_name, "refmuse_list_" + cmd_name)
     messages = [dict(id=1, method="initialize", params={"protocolVersion": "2025-03-26"}),
                 dict(method="notifications/initialized"), dict(id=2, method="tools/list"),
                 dict(id=3, method="tools/call", params={"name": tool, "arguments": args})]
@@ -100,14 +113,14 @@ def call(client, name, **args):
     results = {r["id"]: r["result"] for r in map(json.loads, output.splitlines())}
     assert results[1]["protocolVersion"] == "2025-03-26"
     names = {t["name"] for t in results[2]["tools"]}
-    assert len(names) == 10 and tool in names
+    assert len(names) == 11 and tool in names
     result = results[3]["structuredContent"]
     assert results[3]["isError"] != result["ok"]
     return result
 
 def check(client):
-    def get(name, **args):
-        result = call(client, name, **args)
+    def get(cmd_name, **args):
+        result = call(client, cmd_name, **args)
         assert result["ok"], result
         return result
 
@@ -149,7 +162,25 @@ def check(client):
     assert ".ai3d" in get("ai3d-spec")["markdown"]
     schema = get("ai3d-spec", format="schema")["schema"]
     assert schema["$id"] == SCHEMA
-    return dict(calls=10 if LIVE else 18, total=total, pagination=page["pagination"],
+    bp = get(
+        "build-sceneir-blueprint",
+        genre="souls",
+        kit_slug="dark-fantasy-stone-cliffs",
+        model_slugs=["ph_namaqualand_cliff_01", "ph_boulder_01"],
+        material_slugs=["wet_layered_dark_slate_cliff", "dry_stacked_mountain_granite_ashlar"],
+        weather="rain",
+        target_engine="ue58",
+    )
+    assert (
+        bp["guardrails"]["passed"] == 16
+        and bp["target_engine"] == "ue58"
+        and bp["weather"] == "rain"
+        and "--target ue58" in bp["cli_commands"][1]
+        and bp["asset_licenses"]["summary_license"] == "MIXED"
+    )
+    bp_off = get("build-sceneir-blueprint", offline=True, weather="dusk", target_engine="usd")
+    assert bp_off["offline"] and bp_off["asset_licenses"]["summary_license"] == "CC0-1.0"
+    return dict(calls=11 if LIVE else 19, total=total, pagination=page["pagination"],
                 search_models=sum(r.get("asset_type") == "models" for r in results),
                 pages=[len(r["items"]) for r in (page, second, last)], stone=filtered["total"],
                 animations=animations["total"], engines=sorted(ENGINES), demos=demos["total"],

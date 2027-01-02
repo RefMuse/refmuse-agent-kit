@@ -1,7 +1,7 @@
 {
   "name": "@refmuse/mcp",
-  "version": "0.3.0",
-  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly (https://refmuse.com/mcp)",
+  "version": "0.4.0",
+  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & SceneIR -> UE 5.8.4 / OpenUSD / Blender 5.3 Turnkey Compilation (https://refmuse.com/mcp)",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/RefMuse/refmuse-agent-kit",
@@ -22,10 +22,12 @@
     "vfx",
     "shaders",
     "ue5",
-    "unity",
-    "houdini",
-    "reference-library",
+    "openusd",
+    "blender",
+    "sceneir",
+    "aimap",
     "ai3d",
+    "ai2d",
     "3d-models",
     "animation",
     "gameplay",
@@ -42,6 +44,7 @@
     ".": "./src/server.mjs",
     "./client": "./src/client.mjs",
     "./tools": "./src/tools.mjs",
+    "./sceneir": "./src/sceneir_blueprint.mjs",
     "./security": "./src/security.mjs"
   },
   "files": [

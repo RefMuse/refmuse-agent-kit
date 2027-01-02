@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import json
+from pathlib import Path
 import sys
 from typing import Sequence
 
 from .client import RefMuseClient, VALID_VERTICALS, VERSION
+from .sceneir_blueprint import SceneIrGuardError
 from .formatting import (
     format_detail,
     format_download,
@@ -81,6 +84,34 @@ def build_parser() -> argparse.ArgumentParser:
     spec = sub.add_parser("ai3d-spec", help="Read *.ai3d Markdown or JSON Schema")
     spec.add_argument("--format", choices=("markdown", "schema"), default="markdown")
     spec.add_argument("--json", dest="as_json", action="store_true", help="Include discovery metadata")
+
+    for bp_cmd in ("build-sceneir-blueprint", "build_sceneir_blueprint"):
+        bp = sub.add_parser(
+            bp_cmd,
+            help="Build and validate a 16/16-guardrail SceneIR JSON blueprint for aimap pack-scene & compile",
+        )
+        bp.add_argument("--genre", default=None, help="Scene genre preset (courtyard, souls, sekiro, xianxia, dungeon, scifi)")
+        bp.add_argument("--kit-slug", dest="kit_slug", default=None, help="RefMuse Game-Dev Arsenal Kit slug")
+        bp.add_argument("--model-slugs", dest="model_slugs", default=None, help="Comma-separated Clean-120 CC0 model slugs")
+        bp.add_argument("--material-slugs", dest="material_slugs", default=None, help="Comma-separated 5-channel PBR .ai2d material slugs")
+        bp.add_argument(
+            "--target-engine",
+            dest="target_engine",
+            default=None,
+            help="Target compiler backend (ue58, usd-blender, usd, both)",
+        )
+        bp.add_argument("--offline", action="store_true", help="Emit verified local CC0 relative fixtures")
+        bp.add_argument("--name", default=None, help="Optional explicit scene identifier")
+        bp.add_argument("--root", default=None, help="Optional relative asset root directory")
+        bp.add_argument(
+            "--weather",
+            default=None,
+            help="Comma-separated ENV1 weather presets (morning,afternoon,rain,dusk)",
+        )
+        bp.add_argument("--spec-file", default=None, help="Optional JSON file with custom SceneIR overrides")
+        bp.add_argument("--out-dir", default=None, help="Optional safe destination directory to write <name>.ir.json")
+        bp.add_argument("--filename", default=None, help="Optional output filename inside --out-dir")
+        bp.add_argument("--json", dest="as_json", action="store_true", help="Emit full JSON blueprint envelope")
     return parser
 
 
@@ -129,9 +160,44 @@ def main(argv: Sequence[str] | None = None, client: RefMuseClient | None = None)
         elif args.command == "health":
             result = active_client.health()
             rendered = to_json(result) if args.as_json else format_health(result)
+        elif args.command in ("build-sceneir-blueprint", "build_sceneir_blueprint"):
+            bp_opts: dict[str, object] = {}
+            if args.spec_file:
+                bp_opts.update(json.loads(Path(args.spec_file).read_text(encoding="utf-8-sig")))
+            if args.genre is not None:
+                bp_opts["genre"] = args.genre
+            if args.kit_slug is not None:
+                bp_opts["kit_slug"] = args.kit_slug
+            if args.model_slugs is not None:
+                bp_opts["model_slugs"] = args.model_slugs
+            if args.material_slugs is not None:
+                bp_opts["material_slugs"] = args.material_slugs
+            if args.target_engine is not None:
+                bp_opts["target_engine"] = args.target_engine
+            if args.offline:
+                bp_opts["offline"] = True
+            if args.name is not None:
+                bp_opts["name"] = args.name
+            if args.root is not None:
+                bp_opts["root"] = args.root
+            if args.weather is not None:
+                bp_opts["weather"] = args.weather
+            if args.out_dir is not None:
+                bp_opts["out_dir"] = args.out_dir
+            if args.filename is not None:
+                bp_opts["filename"] = args.filename
+            result = active_client.build_sceneir_blueprint(bp_opts)
+            rendered = to_json(result) if args.as_json else to_json(result["scene_ir_json"])
         else:
             parser.error(f"Unknown command: {args.command}")
             return 2
+    except SceneIrGuardError as exc:
+        err_obj = {"ok": False, "error": exc.code, "code": exc.code, "fix": exc.fix}
+        if getattr(args, "as_json", False):
+            print(to_json(err_obj))
+        else:
+            print(to_json(err_obj), file=sys.stderr)
+        return 2
     except Exception as exc:
         safe_msg = redact_secrets(str(exc), active_client.api_token)
         if getattr(args, "as_json", False):

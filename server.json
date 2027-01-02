@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.refmuse/mcp",
-  "title": "RefMuse Game Art, 2K PBR Materials & CC0 3D Models MCP",
-  "description": "Zero-Auth MCP & CLI for Game Art, 2K 5-Channel PBR Materials, CC0 3D Models & UE5/Blender Scenes",
-  "version": "0.3.0",
+  "title": "RefMuse Game Art, 2K PBR, CC0 3D Models & SceneIR Compiler MCP",
+  "description": "Zero-Auth MCP & CLI for Game Art, 2K PBR, CC0 3D Models & SceneIR UE 5.8/USD/Blender Compiler",
+  "version": "0.4.0",
   "websiteUrl": "https://refmuse.com/mcp",
   "repository": {
     "url": "https://github.com/RefMuse/refmuse-agent-kit",
@@ -20,14 +20,14 @@
     {
       "registryType": "npm",
       "identifier": "@refmuse/mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "REFMUSE_API_TOKEN",
-          "description": "Optional for higher throughput. Public asset search, 120 CC0 3D models, 138 2K PBR materials, and 6 genre kits require no API key.",
+          "description": "Optional for higher throughput. Public asset search, 120 CC0 3D models, 138 2K PBR materials, 6 genre kits, and SceneIR blueprint building require no API key.",
           "isRequired": false,
           "isSecret": true
         }

@@ -1,0 +1,68 @@
+{
+  "name": "@refmuse/agent-kit",
+  "version": "0.4.0",
+  "description": "Zero-Auth MCP Server, CLI & SceneIR Blueprint Builder for AI Game Art Reference, 2K 5-Channel PBR Materials, CC0 3D Models & Turnkey UE 5.8.4 / OpenUSD / Blender 5.3 Compilation (https://refmuse.com/mcp)",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://refmuse.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RefMuse/refmuse-agent-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RefMuse/refmuse-agent-kit/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "refmuse",
+    "sceneir",
+    "aimap",
+    "ai3d",
+    "ai2d",
+    "openusd",
+    "ue5",
+    "blender",
+    "pbr-materials",
+    "3d-models",
+    "game-development"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "refmuse-mcp": "./packages/refmuse-mcp/bin/refmuse-mcp.mjs"
+  },
+  "exports": {
+    ".": "./packages/refmuse-mcp/src/server.mjs",
+    "./client": "./packages/refmuse-mcp/src/client.mjs",
+    "./tools": "./packages/refmuse-mcp/src/tools.mjs",
+    "./sceneir": "./packages/refmuse-mcp/src/sceneir_blueprint.mjs",
+    "./security": "./packages/refmuse-mcp/src/security.mjs"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md",
+    "DISCOVERY.md",
+    "server.json",
+    "smithery.yaml",
+    "glama.json",
+    "mcp-configs/",
+    "packages/refmuse-mcp/LICENSE",
+    "packages/refmuse-mcp/package.json",
+    "packages/refmuse-mcp/README.md",
+    "packages/refmuse-mcp/bin/",
+    "packages/refmuse-mcp/src/",
+    "packages/refmuse-cli/LICENSE",
+    "packages/refmuse-cli/pyproject.toml",
+    "packages/refmuse-cli/README.md",
+    "packages/refmuse-cli/src/refmuse_cli/*.py",
+    "packages/refmuse-cli/src/refmuse_cli/models.json"
+  ],
+  "scripts": {
+    "start": "node ./packages/refmuse-mcp/bin/refmuse-mcp.mjs",
+    "test": "node --test ./packages/refmuse-mcp/test/*.test.mjs"
+  },
+  "mcpName": "com.refmuse/mcp"
+}

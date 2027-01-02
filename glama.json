@@ -4,7 +4,8 @@
     "RefMuse"
   ],
   "name": "refmuse-mcp",
-  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly (https://refmuse.com/mcp)",
+  "version": "0.4.0",
+  "description": "Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & SceneIR -> UE 5.8.4 / OpenUSD / Blender 5.3 Turnkey Compiler (https://refmuse.com/mcp)",
   "homepage": "https://refmuse.com/mcp",
   "repository": "https://github.com/RefMuse/refmuse-agent-kit",
   "license": "MIT",
@@ -29,6 +30,7 @@
     "godot",
     "threejs",
     "openusd",
+    "sceneir",
     "textures",
     "ai3d",
     "ai2d",

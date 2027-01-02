@@ -44,6 +44,7 @@ For MCP hosts, set command to `node` with the path to the entry point above. For
 | refmuse_list_demos | demos | Game descriptions and launch paths. |
 | refmuse_list_prompts | prompts | Free public metadata only. Locked content and prompt text are omitted. |
 | refmuse_get_ai3d_spec | ai3d-spec | Set `format` to `markdown` (default) or `schema`. CLI emits the document directly. Add `--json` for its envelope and links. |
+| build_sceneir_blueprint | build-sceneir-blueprint | Build and validate a 16/16-guardrail SceneIR JSON blueprint with 34-byte ENV1 weather presets ready for `aimap pack-scene` and `aimap compile --target usd\|ue58\|usd-blender`. |
 
 The four catalog commands accept `--q`, `--limit` (1–100, default 24) and `--offset` (default 0). MCP takes the corresponding keys without dashes. While `has_more` is true, use `next_offset` with the same query. Read `total` dynamically. Models forward these parameters to the API. A server page is marked `pagination: server`. For complete unpaged catalogs the clients filter string fields and tags by substring and slice locally (`pagination: local`). This can transfer the full catalog per call. Check each item's license and usage policy before reuse.
 

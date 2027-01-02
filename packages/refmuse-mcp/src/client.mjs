@@ -14,8 +14,9 @@ import {
   resolveSafeTargetFile,
   validateAssetId,
 } from "./security.mjs";
+import { buildSceneIrBlueprint } from "./sceneir_blueprint.mjs";
 
-export const PACKAGE_VERSION = "0.3.0";
+export const PACKAGE_VERSION = "0.4.0";
 
 export const VALID_VERTICALS = Object.freeze([
   "game_art",
@@ -795,5 +796,9 @@ export class RefMuseClient {
       docs_url: DOCS_URL,
       pricing_url: PRICING_URL,
     };
+  }
+
+  buildSceneIrBlueprint(options = {}) {
+    return buildSceneIrBlueprint(options);
   }
 }

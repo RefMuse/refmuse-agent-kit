@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "refmuse-cli"
-version = "0.3.0"
-description = "Zero-Auth CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5/Blender Scene Assembly."
+version = "0.4.0"
+description = "Zero-Auth CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & SceneIR -> UE 5.8 / OpenUSD / Blender Turnkey Compilation."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

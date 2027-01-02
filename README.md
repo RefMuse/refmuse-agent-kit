@@ -1,13 +1,13 @@
-# RefMuse Agent Kit (`v0.3.0`) — Zero-Auth MCP Server & CLI for AI Game Art Reference, 2K 5-Channel Seamless PBR Materials, CC0 3D Models & UE5 / Blender Scene Assembly
+# RefMuse Agent Kit (`v0.4.0`) — Zero-Auth MCP Server, CLI & `SceneIR -> UE 5.8.4 & OpenUSD / Blender 5.3` Turnkey Level-Art Blueprint Builder
 
-Connect any AI coding or game-development agent (**Cursor**, **Claude Code**, **Windsurf**, **Codex**, **Cline**) directly to **[`https://refmuse.com/mcp`](https://refmuse.com/mcp)** with **zero API key**, **zero sign-up**, and **zero local dependencies**—or use the bundled offline/stdio `@refmuse/mcp` Node server, `refmuse-cli` Python CLI, and open-source `.ai3d` / `.ai2d` / `.aimap` direct writers (`pack`).
+Connect any AI coding or game-development agent (**Cursor**, **Claude Code**, **Windsurf**, **Codex**, **Cline**) directly to **[`https://refmuse.com/mcp`](https://refmuse.com/mcp)** with **zero API key**, **zero sign-up**, and **zero local dependencies**—or use the bundled `@refmuse/mcp` Node stdio server, `refmuse-cli` Python CLI, **`build_sceneir_blueprint` (`16/16` level-art guardrails)**, and open-source `.ai3d` / `.ai2d` / `.aimap` turnkey scene compilers.
 
 - **Zero-Key Streamable HTTP MCP Endpoint**: `https://refmuse.com/mcp`
 - **138 Native-2K / 1K 5-Channel Seamless PBR Materials (`.ai2d` + PNG)**: [https://refmuse.com/materials](https://refmuse.com/materials)
 - **120 Commercial CC0 3D Game Models (`.ai3d` + Khronos `.glb`)**: [https://refmuse.com/models](https://refmuse.com/models)
-- **6 Matched Game-Dev Genre Kits (Materials + CC0 Props + Kelvin/EV100 Lighting)**: [https://refmuse.com/kits](https://refmuse.com/kits)
-- **Format & WebGPU Benchmarks (`-51.65%` 3D Size, `<30 ms` BC Upload, `180 B` CAS Lock)**: [https://refmuse.com/benchmarks/ai-native-formats-v202701](https://refmuse.com/benchmarks/ai-native-formats-v202701)
-- **Open-Source Format Direct Writers**: [`RefMuse/ai3d`](https://github.com/RefMuse/ai3d) · [`RefMuse/ai2d`](https://github.com/RefMuse/ai2d) · [`RefMuse/aimap`](https://github.com/RefMuse/aimap)
+- **6 Matched Game-Dev Genre Kits (Materials + CC0 Props + Physical Weather)**: [https://refmuse.com/kits](https://refmuse.com/kits)
+- **Format & Engine Parity Benchmarks**: [https://refmuse.com/benchmarks/ai-native-formats-v202701](https://refmuse.com/benchmarks/ai-native-formats-v202701)
+- **Open-Source Format Compilers**: [`RefMuse/aimap`](https://github.com/RefMuse/aimap) · [`RefMuse/ai3d`](https://github.com/RefMuse/ai3d) · [`RefMuse/ai2d`](https://github.com/RefMuse/ai2d)
 
 ---
 
@@ -16,9 +16,32 @@ Connect any AI coding or game-development agent (**Cursor**, **Claude Code**, **
 | Mode | Auth Needed | Best For | Ready-to-Use Assets & Capabilities |
 | --- | --- | --- | --- |
 | **Remote Streamable HTTP MCP** (`https://refmuse.com/mcp`) | **None (`0` API key)** | Cursor, Claude Code, Windsurf, Codex instant setup | `search_assets`, `get_genre_game_kit`, `get_asset_with_engine_code` (UE5 / Unity / Godot 4 / Three.js), `verify_format_benchmark` |
-| **Local Stdio MCP** (`@refmuse/mcp`, `packages/refmuse-mcp`) | Optional `REFMUSE_API_TOKEN` | Stdio-only MCP clients & disk-materialized asset downloads | 10 tools (`refmuse_search`, `refmuse_list_models`, `refmuse_get_detail`, `refmuse_download` with SSRF/SHA-256 guards, `refmuse_get_ai3d_spec`) |
-| **Python CLI** (`refmuse-cli`, `packages/refmuse-cli`) | Optional `REFMUSE_API_TOKEN` | Headless CI pipelines, Blender/DCC Python scripts, shell workflows | Zero-dependency Python 3.10+ stdlib CLI with JSON output & safe file pulls |
-| **Open Format Direct Writers** (`ai3d`, `ai2d`, `aimap`) | **Offline (`0` network)** | Packing local `.glb`, `.png`, and scene JSON with `180-byte ED21` CAS locks & Ed25519 `ai_copyright_guard` | `npx --yes github:RefMuse/{ai3d,ai2d,aimap} pack` + Blender 5.x headless IO + `#usda 1.0` OpenUSD export |
+| **Local Stdio MCP** (`@refmuse/mcp`, `packages/refmuse-mcp`) | Optional `REFMUSE_API_TOKEN` | Stdio MCP hosts, `SceneIR` authoring & disk-materialized pulls | **11 tools** including **`build_sceneir_blueprint`** (`16/16` guardrails + 34-byte `ENV1` weather), `refmuse_search`, `refmuse_list_models`, `refmuse_download` |
+| **Python CLI** (`refmuse-cli`, `packages/refmuse-cli`) | Optional `REFMUSE_API_TOKEN` | Headless CI pipelines, Blender/DCC Python scripts, shell workflows | Zero-dependency Python 3.10+ stdlib CLI including `refmuse build-sceneir-blueprint` |
+| **Open `SceneIR` Turnkey Compiler** (`RefMuse/aimap` `v0.2.0-preview.1`) | **Offline (`0` network)** | Compiling declarative `SceneIR` JSON into OpenUSD, UE 5.8.4 & Blender 5.3 | `npx --yes github:RefMuse/aimap pack-scene` & `compile --target usd\|ue58\|usd-blender\|both` |
+
+---
+
+## `SceneIR -> UE 5.8.4 & OpenUSD / Blender 5.3` Turnkey Compiler Workflow (`v0.4.0`)
+
+`v0.4.0` introduces **`build_sceneir_blueprint`** across both `@refmuse/mcp` and `refmuse-cli`, enforcing all **`16/16` physical level-art guardrails** (max 1 primary directional sun `<= 120,000 lx`, `0` shadowless outdoor cheat fill lights, non-metal linear PBR albedo `[0.02, 0.85]`, coupled `ENV1` sky/fog/exposure, metric Z-up finite positive-scale transforms, and `morning|afternoon|rain|dusk` 34-byte `ENV1` blocks):
+
+```sh
+# 1. Generate & validate a dynamic 16/16-guardrail SceneIR blueprint (online public-assets or --offline CC0 fixtures)
+refmuse build-sceneir-blueprint --genre souls --kit-slug dark-fantasy-stone-cliffs \
+  --weather rain --target-engine ue58 --out-dir ./scene_work --filename scene.ir.json --json
+
+# 2. Pack into a genuine AIMAP v0.1/v0.2 binary container (preserves per-asset & summary ACGD licenses)
+npx --yes github:RefMuse/aimap#v0.2.0-preview.1 pack-scene ./scene_work/scene.ir.json -o ./scene_work/scene.aimap
+
+# 3a. Zero-Engine OpenUSD Bundle (pure Node.js stdlib — zero UE5, Blender, or pxr install needed!)
+npx --yes github:RefMuse/aimap#v0.2.0-preview.1 compile --target usd ./scene_work/scene.aimap \
+  --out ./scene_work/out_usd --weather rain
+
+# 3b. Full Turnkey Engine Projects (headless Blender 5.3 Cycles .blend & UE 5.8.4 HWRT Lumen/Nanite/VSM .umap)
+npx --yes github:RefMuse/aimap#v0.2.0-preview.1 compile --target usd-blender ./scene_work/scene.aimap --out ./scene_work/out_blender
+npx --yes github:RefMuse/aimap#v0.2.0-preview.1 compile --target ue58 ./scene_work/scene.aimap --out ./scene_work/out_ue58
+```
 
 ---
 
@@ -45,7 +68,7 @@ Pre-built configuration files are included in [`mcp-configs/`](mcp-configs/):
 claude mcp add --transport http refmuse https://refmuse.com/mcp
 ```
 
-### Windsurf (`~/.codeium/windsurf/mcp_config.json` — [`mcp-configs/windsurf.json`](mcp-configs/windsurf.json))
+### Windsurf (`mcp_config.json` — [`mcp-configs/windsurf.json`](mcp-configs/windsurf.json))
 
 ```json
 {
@@ -57,107 +80,29 @@ claude mcp add --transport http refmuse https://refmuse.com/mcp
 }
 ```
 
-### Codex (`~/.codex/config.toml` — [`mcp-configs/codex.toml`](mcp-configs/codex.toml))
+### Codex (`config.toml` — [`mcp-configs/codex.toml`](mcp-configs/codex.toml))
 
 ```toml
 [mcp_servers.refmuse]
 url = "https://refmuse.com/mcp"
 ```
 
-### Public Zero-Auth MCP Tools on `https://refmuse.com/mcp`
-
-1. **`search_assets`**: Search 120 commercial CC0 3D models (`.ai3d` / `.glb`), 138 5-channel seamless PBR materials (`.ai2d` / PNG), and 6 game-dev genre kits by natural-language query, genre, or byte budget.
-2. **`get_genre_game_kit`**: Retrieve a cohesive production kit (e.g., `eastern-ancient-architecture`, `dark-fantasy-stone-cliffs`, `traditional-armor-and-brocade`, `period-wooden-furniture-props`, `courtyard-sculptures-and-censers`, `weathered-paving-and-terraces`) with matched 2K PBR surfaces, CC0 3D props, and physical Kelvin / EV100 / exponential height-fog recipes.
-3. **`get_asset_with_engine_code`**: Fetch canonical download URLs, polygon/resolution budgets, SPDX license metadata, and copy-paste **Unreal Engine 5**, **Unity 6**, **Godot 4**, and **Three.js WebGPU** loader snippets.
-4. **`verify_format_benchmark`**: Run deterministic format benchmark verification (`-51.65%` 3D corpus reduction, `<30 ms` WebGPU BC7/BC5/BC4 upload, and live `180-byte ED21` optimistic CAS conflict & byte-exact undo receipt).
-
 ---
 
-## Step-by-Step UE5 / Blender 5.x / Three.js Agent Workflow & Open `pack` CLIs
+## 中文指南：RefMuse 游戏美术、五通道 2K PBR 材质、CC0 3D 模型与 `SceneIR -> UE 5.8.4 & OpenUSD / Blender 5.3` 一键场景编译套件（`v0.4.0`）
 
-### Step 1: Discover Matched Assets & Lighting via Zero-Auth MCP or `curl`
+**`RefMuse Agent Kit` (`v0.4.0`)** 让 **Cursor**、**Claude Code**、**Windsurf**、**Codex** 等 AI 智能体 **无需注册、零 API Key** 直连 **`https://refmuse.com/mcp`**，并通过新增的 **`build_sceneir_blueprint`** 工具（同时支持 Node MCP `stdio` 与 Python `refmuse-cli`）直接生成通过 **`16/16` 关卡美术物理护栏校验** 的 `SceneIR` 场景蓝图，配合 [`RefMuse/aimap`](https://github.com/RefMuse/aimap) (`v0.2.0-preview.1`) 一键编译为 **OpenUSD (`#usda 1.0`)**、**Unreal Engine 5.8.4 可重开 `.umap` 关卡** 与 **Blender 5.3 Cycles `.blend` 工程**。
 
-```sh
-curl -sS https://refmuse.com/kits/eastern-ancient-architecture.md | head -n 40
-```
+### `SceneIR` 一步建景工作流
 
-### Step 2: Pack, Edit (`180-byte ED21` CAS Lock) & Verify Open `.ai3d`, `.ai2d`, and `.aimap` Containers
-
-Run straight from GitHub over HTTPS with **zero local install**:
-
-```sh
-# Pack a standard glTF 2.0 (.glb) mesh into .ai3d v2.0 with Ed25519-ready ai_copyright_guard
-npx --yes github:RefMuse/ai3d pack ./Lantern.glb --license CC0-1.0 --author studio -o ./Lantern.ai3d
-
-# Pack 5-channel PBR PNG textures (Albedo, OpenGL +Y Normal, Roughness, AO, Height) into .ai2d v0.4
-npx --yes github:RefMuse/ai2d pack \
-  --albedo ./albedo.png --normal ./normal.png --roughness ./roughness.png --ao ./ao.png --height ./height.png \
-  --license CC0-1.0 --author studio -o ./StonePaver.ai2d
-
-# Pack a metric 3D scene specification JSON into .aimap v0.1 and export OpenUSD (#usda 1.0) + Khronos GLB
-npx --yes github:RefMuse/aimap pack ./scene_spec.json --license CC0-1.0 --author studio -o ./Courtyard.aimap
-npx --yes github:RefMuse/aimap export ./Courtyard.aimap -o ./Courtyard.usda
-```
-
-### Step 3: Push into Unreal Engine 5, Blender 5.x, or Three.js WebGPU
-
-- **Unreal Engine 5 (Nanite & OpenUSD)**: Import `.glb` models directly with Nanite enabled (flip Green channel on OpenGL `+Y` normal maps for DirectX), or open the generated `#usda 1.0` stage with matched Kelvin & EV100 directional/sky lighting.
-- **Blender 4.x / 5.x Headless Bridge**: Use `tools/blender_ai3d_io.py` from [`RefMuse/ai3d`](https://github.com/RefMuse/ai3d) (`blender --background --factory-startup --python tools/blender_ai3d_io.py -- load ./Lantern.ai3d --save-blend ./Lantern.blend`).
-- **Three.js / WebGPU**: Load standard `.glb` fallbacks via `GLTFLoader` and 5-channel PNG maps via `TextureLoader` from canonical asset routes.
-
----
-
-## FAQ
-
-- **Do I need an API key to use `https://refmuse.com/mcp`?**
-  No. Public asset discovery, all 120 commercial CC0 3D models, 138 2K/1K PBR material specifications, 6 genre game kits, engine code generators, and format benchmarks work anonymously over Streamable HTTP.
-- **Are the 120 3D models safe for commercial game shipping?**
-  Yes—every model in `/models` is verified `CC0-1.0` or `Public Domain` (`commercial_safe: true`) with both `.ai3d v2.0` and standard Khronos `.glb` downloads. Always check `LEGAL_NOTICE` on editorial cinema/concept-art study stills (`/search`), which are for visual study only.
-- **How do multi-agent workflows avoid overwriting each other's asset edits?**
-  Both `@refmuse/ai3d` and `@refmuse/ai2d` enforce optimistic Compare-And-Swap (`--expect-digest <sha256>`) via exact `180-byte ED21` binary edit frames: stale concurrent writes fail deterministically with exit code `2` (`ERR_ED21_CAS_CONFLICT`), and `undo` restores prior bytes 100% identically.
-
----
-
-## 中文指南：RefMuse 游戏美术、五通道 2K PBR 材质与 CC0 3D 模型零密钥 MCP / CLI 工具包（`v0.3.0`）
-
-**`RefMuse Agent Kit` (`v0.3.0`)** 让 **Cursor**、**Claude Code**、**Windsurf**、**Codex** 等 AI 编程与技术美术智能体 **无需注册、零 API Key** 即可直连 **`https://refmuse.com/mcp`**，一站式检索游戏美术参考、138 套五通道无缝 PBR 材质（`.ai2d` / PNG）、120 款可商用 CC0 3D 游戏模型（`.ai3d` / `.glb`）、六大流派场景营造套件，并配合开源直写器完成 UE5 / Blender / OpenUSD 场景组装。
-
-### 一分钟零密钥接入（Cursor / Claude Code / Windsurf / Codex）
-
-直接复制 [`mcp-configs/cursor.json`](mcp-configs/cursor.json) 到项目的 `.cursor/mcp.json`（或运行 `claude mcp add --transport http refmuse https://refmuse.com/mcp`）：
-
-```json
-{
-  "mcpServers": {
-    "refmuse": {
-      "type": "http",
-      "url": "https://refmuse.com/mcp"
-    }
-  }
-}
-```
-
-接入后 AI 智能体即可直接调用四大零密钥公开工具：
-- `search_assets`：按自然语言、游戏流派或包体预算检索 CC0 3D 模型、2K 五通道无缝 PBR 材质与场景套件；
-- `get_genre_game_kit`：获取东方古建、暗黑奇幻岩壁、甲胄织金锦绣、古典木作陈设、庭院石雕青铜礼器、风化铺地石阶等 6 大流派配套材质 + 模型 + 色温（Kelvin）/ 曝光（EV100）/ 高度雾参数；
-- `get_asset_with_engine_code`：生成可直接粘贴的 **UE5**、**Unity 6**、**Godot 4** 与 **Three.js WebGPU** 材质与模型加载代码；
-- `verify_format_benchmark`：在线复现三维资产库 `-51.65%` 体积缩减、`<30 ms` WebGPU 纹理解压及 `180-byte ED21` 乐观并发锁校验。
-
-### 一键使用开源 `.ai3d` / `.ai2d` / `.aimap` 直写器（`pack`）
-
-无需本地预先安装，直接通过公网 GitHub HTTPS 执行：
-
-```sh
-# 1. 将标准 .glb 封装为带明文+JSON Ed25519 版权卫士头的 .ai3d v2.0 容器
-npx --yes github:RefMuse/ai3d pack ./Lantern.glb --license CC0-1.0 --author studio -o ./Lantern.ai3d
-
-# 2. 将五通道 PBR PNG 贴图（Albedo / OpenGL +Y Normal / Roughness / AO / Height）封装为单文件 .ai2d v0.4
-npx --yes github:RefMuse/ai2d pack --albedo ./albedo.png --normal ./normal.png --roughness ./roughness.png --license CC0-1.0 -o ./Stone.ai2d
-
-# 3. 将三维场景布局 JSON 编译为 .aimap v0.1 并直接导出 OpenUSD (#usda 1.0) 与标准 GLB
-npx --yes github:RefMuse/aimap pack ./scene_spec.json --license CC0-1.0 -o ./Courtyard.aimap
-npx --yes github:RefMuse/aimap export ./Courtyard.aimap -o ./Courtyard.usda
-```
+1. **生成并校验 `SceneIR` 蓝图（`16/16` 物理护栏）**：
+   调用 MCP 工具 `build_sceneir_blueprint` 或命令行 `refmuse build-sceneir-blueprint --weather afternoon,rain,morning,dusk`，自动校验唯一主太阳（`<= 120,000 lx`）、零室外无阴影假补光灯、非金属反照率 `[0.02, 0.85]`、耦合大气雾与曝光以及 34 字节 `ENV1` CRC-32 天气块。
+2. **打包单文件兼容 `.aimap`**：
+   运行 `npx --yes github:RefMuse/aimap pack-scene ./Courtyard_SceneIR.ir.json -o ./Courtyard_SceneIR.aimap`，产出的外层二进制容器 100% 兼容 `AIMAP v0.1` 读取器。
+3. **跨引擎无配方一键编译**：
+   - `--target usd`：纯标准库零引擎直出完整米制 Z 向上 OpenUSD 资产包（含五通道 `UsdPreviewSurface` 贴图、`DistantLight`、`Camera` 与 `ENV1` 图层元数据）；
+   - `--target usd-blender`：无头启动 Blender 5.3 生成挂载 `IOR 1.33` 雨湿水膜与 `AgX` 的 `.blend` 工程；
+   - `--target ue58`：无头启动 UE 5.8 构建开启 `DX12 SM6 + HWRT Lumen + Nanite + VSM + MPC_RefMuseEnv` 的完整工程与 `.umap` 关卡。
 
 ---
 

@@ -441,7 +441,7 @@ describe("refmuse-mcp protocol and tools", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("handles NDJSON handshake, ping, tools/list (exact 10 tools), and tools/call", async () => {
+  it("handles NDJSON handshake, ping, tools/list (exact 11 tools), and tools/call", async () => {
     const input = new PassThrough();
     const output = new PassThrough();
     const responses = [];
@@ -491,6 +491,7 @@ describe("refmuse-mcp protocol and tools", () => {
       "refmuse_health",
       "refmuse_list_models", "refmuse_list_animations", "refmuse_list_demos",
       "refmuse_list_prompts", "refmuse_get_ai3d_spec",
+      "build_sceneir_blueprint",
     ]);
 
     const healthJson = JSON.stringify(responses[3].result);
@@ -640,5 +641,135 @@ describe("refmuse-mcp protocol and tools", () => {
       () => client.download({ id: "ast_redirect_evil", out_dir: tmpDir }),
       /SSRF/i
     );
+  });
+
+  it("builds and validates 16/16-guardrail SceneIR blueprints via build_sceneir_blueprint MCP tool", async () => {
+    const server = new RefMuseMcpServer({ client: new RefMuseClient({ baseUrl }) });
+    const okMsg = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 901,
+      method: "tools/call",
+      params: {
+        name: "build_sceneir_blueprint",
+        arguments: {
+          name: "Courtyard_Test_Scene",
+          weather: ["afternoon", "rain", "morning", "dusk"],
+          out_dir: tmpDir,
+        },
+      },
+    });
+    assert.equal(okMsg.result.isError, false);
+    const bp = okMsg.result.structuredContent;
+    assert.equal(bp.ok, true);
+    assert.equal(bp.guardrails.passed, 16);
+    assert.equal(bp.env1_blocks.length, 4);
+    assert.ok(bp.env1_blocks.every((b) => b.byte_length === 34 && b.zlib_crc32_ok));
+    assert.ok(fs.existsSync(bp.saved_path));
+    assert.ok(Array.isArray(bp.cli_commands) && bp.cli_commands.length === 2);
+    assert.ok(bp.cli_commands[0].includes("github:RefMuse/aimap#v0.2.0-preview.1 pack-scene"));
+    assert.ok(bp.commands.pack_scene.includes("pack-scene"));
+    assert.ok(bp.commands.compile_usd.includes("--target usd"));
+
+    // Dynamic genre / kit_slug / custom model_slugs / custom material_slugs / target_engine / weather parity
+    const soulsMsg = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 903,
+      method: "tools/call",
+      params: {
+        name: "build_sceneir_blueprint",
+        arguments: {
+          genre: "souls",
+          kit_slug: "dark-fantasy-stone-cliffs",
+          model_slugs: ["ph_namaqualand_cliff_01", "ph_boulder_01"],
+          material_slugs: ["wet_layered_dark_slate_cliff", "dry_stacked_mountain_granite_ashlar"],
+          weather: "rain",
+          target_engine: "ue58",
+        },
+      },
+    });
+    assert.equal(soulsMsg.result.isError, false);
+    const soulsBp = soulsMsg.result.structuredContent;
+    assert.equal(soulsBp.genre, "souls");
+    assert.equal(soulsBp.kit_slug, "dark-fantasy-stone-cliffs");
+    assert.equal(soulsBp.weather, "rain");
+    assert.equal(soulsBp.target_engine, "ue58");
+    assert.ok(soulsBp.cli_commands[1].includes("--target ue58"));
+    assert.ok(soulsBp.cli_commands[1].includes("--weather rain"));
+    assert.equal(soulsBp.engine_contract.target_engine, "ue58");
+    assert.equal(soulsBp.asset_licenses.summary_license, "MIXED");
+    assert.ok(
+      JSON.stringify(soulsBp.scene_ir_json).includes(
+        "https://refmuse.com/api/v1/sceneir/public-assets/materials/wet_layered_dark_slate_cliff.ai2d"
+      )
+    );
+    assert.ok(
+      JSON.stringify(soulsBp.scene_ir_json).includes(
+        "https://refmuse.com/api/v1/sceneir/public-assets/models/ph_namaqualand_cliff_01.ai3d"
+      )
+    );
+
+    const sekiroMsg = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 904,
+      method: "tools/call",
+      params: {
+        name: "build_sceneir_blueprint",
+        arguments: {
+          genre: "sekiro",
+          weather: "dusk",
+          target_engine: "usd-blender",
+        },
+      },
+    });
+    const sekiroBp = sekiroMsg.result.structuredContent;
+    assert.notEqual(sekiroBp.scene_ir_json.name, soulsBp.scene_ir_json.name);
+    assert.notDeepEqual(sekiroBp.scene_ir_json.SHOT, soulsBp.scene_ir_json.SHOT);
+    assert.ok(sekiroBp.cli_commands[1].includes("--target usd-blender"));
+    assert.ok(sekiroBp.cli_commands[1].includes("--weather dusk"));
+
+    const violations = [
+      [{ lights: [{ type: "sun" }, { type: "directional" }] }, "ERR_ART_GUARD_DUPLICATE_DIRECTIONAL_SUN"],
+      [{ lights: [{ type: "directional", lux: 135000 }] }, "ERR_ART_GUARD_SUN_LUX_EXCEEDED"],
+      [{ lights: [{ type: "point", cast_shadows: false }] }, "ERR_ART_GUARD_UNOCCLUDED_FAKE_FILL"],
+      [{ material_checks: [{ basecolor: [0.01, 0.2, 0.2], metallic: 0 }] }, "ERR_ART_GUARD_ALBEDO_OUT_OF_PBR_RANGE"],
+      [{ fog_color: [1, 0, 0] }, "ERR_ART_GUARD_SKY_FOG_COLOR_DISCOUPLED"],
+      [{ weather: "midnight" }, "ERR_ART_GUARD_WEATHER_PRESET"],
+      [{ target_engine: "cryengine" }, "ERR_ART_GUARD_TARGET_ENGINE"],
+      [
+        {
+          materials: { stone: "https://refmuse.com:8443/bad.ai2d" },
+          models: { lantern: ["lantern.ai3d", "stone"] },
+          instances: [["lantern", [0, 0, 0], [0, 0, 0], [1, 1, 1]]],
+        },
+        "ERR_ART_GUARD_ASSET_SOURCE",
+      ],
+      [
+        {
+          materials: { stone: "https://user" + "@" + "refmuse.com/bad.ai2d" },
+          models: { lantern: ["lantern.ai3d", "stone"] },
+          instances: [["lantern", [0, 0, 0], [0, 0, 0], [1, 1, 1]]],
+        },
+        "ERR_ART_GUARD_ASSET_SOURCE",
+      ],
+      [
+        {
+          materials: { stone: "ashlar.ai2d" },
+          models: { lantern: ["lantern.ai3d", "stone"] },
+          instances: [["lantern", [0, 0, 0], [0, 0, 0], [0, 1, 1]]],
+        },
+        "ERR_ART_GUARD_TRANSFORM",
+      ],
+    ];
+    for (const [badArgs, expectedCode] of violations) {
+      const badMsg = await server.handleMessage({
+        jsonrpc: "2.0",
+        id: 902,
+        method: "tools/call",
+        params: { name: "build_sceneir_blueprint", arguments: badArgs },
+      });
+      assert.equal(badMsg.result.isError, true);
+      assert.equal(badMsg.result.structuredContent.code, expectedCode);
+      assert.ok(badMsg.result.structuredContent.fix.length > 5);
+    }
   });
 });

@@ -56,7 +56,7 @@ export class RefMuseMcpServer {
             version: PACKAGE_VERSION,
           },
           instructions:
-            "Use refmuse_list_models, refmuse_list_animations, refmuse_list_demos and refmuse_list_prompts for catalogs and refmuse_get_ai3d_spec for *.ai3d. Use refmuse_search to discover game art, cinema stills, PBR materials, VFX/shader references, and motion breakdowns on https://refmuse.com; use refmuse_get_detail for full metadata/code; use refmuse_download to save permitted files directly to disk (never Base64).",
+            "Use refmuse_list_models, refmuse_list_animations, refmuse_list_demos and refmuse_list_prompts for catalogs, refmuse_get_ai3d_spec for *.ai3d, and build_sceneir_blueprint to assemble 16/16-guardrail SceneIR JSON blueprints for aimap pack-scene and compile --target usd|ue58|usd-blender. Use refmuse_search to discover game art, cinema stills, PBR materials, VFX/shader references, and motion breakdowns on https://refmuse.com; use refmuse_get_detail for full metadata/code; use refmuse_download to save permitted files directly to disk (never Base64).",
         },
       };
     }
